@@ -1,0 +1,8 @@
+{
+  "name": "testpilot",
+  "version": "1.0.0",
+  "description": "TestPilot - Automated Website Testing Platform",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

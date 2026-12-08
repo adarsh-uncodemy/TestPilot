@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TestPilot: Project Analysis and Source Code</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--line:#dfe3ee;--txt:#1d2433;--mut:#5b6478;--acc:#1f3a5f;--code:#f3f4f8}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1424;--card:#171e33;--line:#2a3352;--txt:#e6ebf7;--mut:#9aa6c2;--acc:#8fb4ff;--code:#0c1120}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:32px 20px 60px}
+header{border-bottom:3px solid var(--acc);padding-bottom:16px;margin-bottom:8px}
+h1{margin:0 0 6px;color:var(--acc);font-size:30px}
+.meta{color:var(--mut);font-size:14px}
+h2{color:var(--acc);margin:40px 0 12px;font-size:22px;border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{margin:22px 0 8px;font-size:16px}
+ul{padding-left:22px}li{margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:14px}
+.tw{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+th{background:var(--acc);color:#fff;text-align:left;padding:10px;font-weight:600}
+td{padding:10px;border-top:1px solid var(--line);vertical-align:top}
+.sev{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff}
+.sev.high{background:#d93650}.sev.med{background:#d88a1a}.sev.low{background:#2e8b57}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.summary div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.summary b{display:block;font-size:26px;color:var(--acc)}
+.summary span{color:var(--mut);font-size:13px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:13px/1.5 Consolas,"Courier New",monospace;margin:10px 0 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 14px}
+summary{cursor:pointer;font-weight:600;color:var(--acc)}
+details pre{margin-top:10px}
+@media (max-width:640px){.summary{grid-template-columns:1fr}}
+@media print{details{display:block}details pre{white-space:pre-wrap}body{background:#fff;color:#000}}
+</style></head>
+<body><main>
+<header>
+  <h1>TestPilot: Project Analysis and Source Code</h1>
+  <div class="meta">Source: testpilot-node.zip &middot; 24 November 2026</div>
+</header>
+
+<h2>1. Overview</h2>
+<p>TestPilot is a small website testing tool. You type a website URL, pick a test type, and the app runs basic checks on that site (speed, security headers, and simple functionality), then shows the results in a dashboard and keeps a history of every run.</p>
+<p>The project is written in plain Node.js with zero npm dependencies, and the front end is plain HTML, CSS and JavaScript. It runs locally at http://localhost:3000 and stores its data in data/tests.json.</p>
+<div class="summary">
+  <div><b>9</b><span>files and folders</span></div>
+  <div><b>4</b><span>test types</span></div>
+  <div><b>10</b><span>issues found</span></div>
+</div>
+
+<h2>2. Project Structure</h2>
+<div class="tw"><table><thead><tr><th>File / Folder</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>README.md</td><td>Setup instructions (Node.js 18+, run node server.js).</td></tr>
+<tr><td>package.json</td><td>Project metadata. Only a start script; no dependencies.</td></tr>
+<tr><td>start.bat</td><td>Windows helper: starts the server and opens the browser.</td></tr>
+<tr><td>server.js</td><td>HTTP server and REST API (/api/tests, /api/stats), plus static file serving from public/.</td></tr>
+<tr><td>runner.js</td><td>The actual website checks: performance, security, functionality.</td></tr>
+<tr><td>public/index.html</td><td>Single-page app shell with sidebar navigation.</td></tr>
+<tr><td>public/app.js</td><td>Front-end logic: dashboard, test form, history, test details (polls while a test runs).</td></tr>
+<tr><td>public/style.css</td><td>Dark theme styling and responsive layout.</td></tr>
+<tr><td>data/</td><td>Empty folder; tests.json is created on the first run.</td></tr>
+</tbody></table></div>
+
+<h2>3. How It Works</h2>
+<ol><li>The user submits a URL and test type from the form (POST /api/tests).</li><li>server.js adds a record with status &quot;running&quot;, responds with 202 and starts runChecks() in the background.</li><li>runner.js fetches the page, runs the checks for the chosen type, and returns a list of results plus the response time.</li><li>The record is updated to &quot;passed&quot; or &quot;failed&quot; and saved to data/tests.json.</li><li>The details page polls the server every 1.5 seconds until the test finishes, then shows the check table.</li></ol>
+
+<h2>4. What the Tests Check</h2>
+<div class="tw"><table><thead><tr><th>Test type</th><th>Checks performed</th></tr></thead><tbody>
+<tr><td>Performance</td><td>Response time under 3 seconds; page size under 3 MB; Content-Encoding header present.</td></tr>
+<tr><td>Security</td><td>Uses HTTPS; HSTS, Content-Security-Policy, X-Frame-Options and X-Content-Type-Options headers present.</td></tr>
+<tr><td>Functionality</td><td>HTTP status is 200; page has a &lt;title&gt;; first 10 links answer with status below 400 (checked with HEAD requests).</td></tr>
+<tr><td>Full Test</td><td>Runs all three groups above.</td></tr>
+</tbody></table></div>
+
+<h2>5. Strengths</h2>
+<ul><li>Zero dependencies, so setup is very easy for beginners.</li><li>Every user-provided value shown in the UI goes through the esc() function in app.js, which prevents most cross-site scripting (XSS).</li><li>Input validation: the URL is checked, and the test type must be in a fixed whitelist.</li><li>The static file server stays inside the public/ folder (path.join plus startsWith check).</li><li>Tests left in &quot;running&quot; state after a crash or restart are marked as failed on startup, so no test stays stuck forever.</li><li>Clear split of responsibilities: server.js (API), runner.js (checks), public/ (UI).</li></ul>
+
+<h2>6. Issues Found</h2>
+<p>Issues are listed by severity. High issues should be fixed before the app is shared with anyone else.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>Severity</th><th>Location</th><th>Problem</th><th>Suggested fix</th></tr></thead><tbody>
+<tr><td>1</td><td><span class="sev high">High</span></td><td>server.js: POST /api/tests</td><td>SSRF (Server-Side Request Forgery). The server fetches any URL the user types, including localhost, 127.0.0.1, private LAN addresses and cloud metadata addresses such as 169.254.169.254. Anyone who can reach the app can use it to probe internal services.</td><td>Resolve the hostname with dns.lookup and reject loopback, private and link-local addresses. Check again after redirects. See Section 7 for example code.</td></tr>
+<tr><td>2</td><td><span class="sev high">High</span></td><td>server.js: server.listen</td><td>No authentication, and the server listens on all network interfaces. Anyone on the same Wi-Fi or LAN can start tests and read the full history.</td><td>For local use, listen on 127.0.0.1 only: server.listen(PORT, '127.0.0.1', ...). Add a login before deploying it anywhere public.</td></tr>
+<tr><td>3</td><td><span class="sev med">Medium</span></td><td>server.js: readBody</td><td>If the request body is larger than 100 KB, req.destroy() is called but the promise never resolves, so that request hangs.</td><td>Resolve with an empty object when the limit is reached. See Section 7.</td></tr>
+<tr><td>4</td><td><span class="sev med">Medium</span></td><td>runner.js: functionality check</td><td>Broken-link check uses HEAD requests. Many servers reply 403, 405 or 501 to HEAD, so working links get reported as broken (false failures). Only the first 10 links are checked, and the UI does not say so.</td><td>Retry with GET when HEAD returns 403, 405 or 501. Show how many links were checked (for example &quot;8 of 42&quot;).</td></tr>
+<tr><td>5</td><td><span class="sev med">Medium</span></td><td>runner.js: performance check</td><td>&quot;Compression enabled&quot; only checks that a Content-Encoding header exists. It does not confirm compression works well. The response time also includes downloading the full body.</td><td>Keep the check, but relabel it as &quot;Content-Encoding header present&quot; and document how the response time is measured.</td></tr>
+<tr><td>6</td><td><span class="sev med">Medium</span></td><td>server.js: save()</td><td>tests.json is rewritten in full on every change, and the array grows without limit. This is fine for a demo but slows down with thousands of runs.</td><td>Keep only the latest N runs (for example 500), or move storage to SQLite.</td></tr>
+<tr><td>7</td><td><span class="sev low">Low</span></td><td>app.js: Reports, Settings, About; index.html: Pro card</td><td>The Reports page is only a filtered list of completed tests. It has no report content, export or charts. Settings and About are static text. The &quot;Upgrade to Pro&quot; card has no real Pro features behind it.</td><td>Build a real report view (summary per test, export to PDF or CSV), or hide placeholder items before showing the app to users.</td></tr>
+<tr><td>8</td><td><span class="sev low">Low</span></td><td>start.bat</td><td>The browser opens before the server has started, so the first page load can fail with &quot;site cannot be reached&quot;.</td><td>Start the server in its own window, wait 2 seconds, then open the browser. See Section 7.</td></tr>
+<tr><td>9</td><td><span class="sev low">Low</span></td><td>app.js: detail()</td><td>While a test is running, the whole page is rebuilt every 1.5 seconds. This can cause flicker and resets scroll position.</td><td>Update only the result container, or poll less often.</td></tr>
+<tr><td>10</td><td><span class="sev low">Low</span></td><td>README.md</td><td>The README does not say where results are stored or how to reset the history.</td><td>Add a line: &quot;Results are kept in data/tests.json. Delete the file to reset history.&quot;</td></tr>
+</tbody></table></div>
+
+<h2>7. Suggested Fixes (Code)</h2>
+<p>These snippets are suggestions. Test them in your project before using them.</p>
+<details open><summary>7.1  Fix the request body limit (server.js)</summary><pre><code>const readBody = req =&gt; new Promise(ok =&gt; {
+  let d = '';
+  req.on('data', c =&gt; {
+    d += c;
+    if (d.length &gt; 1e5) { req.destroy(); ok({}); }   // resolve instead of hanging
+  });
+  req.on('end', () =&gt; { try { ok(JSON.parse(d)); } catch { ok({}); } });
+});</code></pre></details>
+<details open><summary>7.2  Block private and local addresses (SSRF guard, server.js / runner.js)</summary><pre><code>const dns = require('dns').promises;
+
+function isPrivateIp(ip) {
+  return /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
+      || ip === '::1' || /^f[cd]/i.test(ip) || /^fe80/i.test(ip);
+}
+
+// Call this before fetching a user-supplied URL.
+async function assertPublicUrl(u) {
+  if (!/^https?:$/.test(u.protocol)) throw new Error('Only http and https URLs are allowed');
+  const { address } = await dns.lookup(u.hostname);
+  if (isPrivateIp(address)) throw new Error('Local and private addresses are not allowed');
+}
+
+// Usage in POST /api/tests, before runChecks():
+//   await assertPublicUrl(new URL(url));   // wrap in try/catch and return 400 on error
+//
+// Note: this does not cover redirects to private addresses or DNS rebinding.
+// For production, use a library or a fetch with a custom agent that checks every connection.</code></pre></details>
+<details open><summary>7.3  Listen on localhost only (server.js)</summary><pre><code>http.createServer(handler).listen(PORT, '127.0.0.1', () =&gt;
+  console.log('TestPilot running at http://localhost:' + PORT));</code></pre></details>
+<details open><summary>7.4  Safer start.bat (Windows)</summary><pre><code>@echo off
+start &quot;TestPilot server&quot; cmd /k node server.js
+timeout /t 2 &gt;nul
+start http://localhost:3000</code></pre></details>
+<details open><summary>7.5  Fall back to GET for broken-link checks (runner.js)</summary><pre><code>async function linkOk(href, base) {
+  try {
+    const u = new URL(href, base);
+    if (!/^https?:$/.test(u.protocol)) return true;          // skip mailto:, tel:, etc.
+    let r = await fetch(u, { method: 'HEAD', headers: UA, signal: AbortSignal.timeout(6000) });
+    if ([403, 405, 501].includes(r.status))                   // some servers reject HEAD
+      r = await fetch(u, { method: 'GET', headers: UA, signal: AbortSignal.timeout(6000) });
+    return r.status &lt; 400;
+  } catch { return false; }
+}</code></pre></details>
+
+<h2>8. Complete Source Code</h2>
+<p>Full contents of every file in the zip.</p>
+<details><summary>README.md</summary><pre><code># TestPilot - Automated Website Testing Platform
+
+Frontend: HTML + CSS + JavaScript. Backend: Node.js (no packages to install).
+
+1. Install Node.js 18 or newer from https://nodejs.org
+2. In this folder run:  node server.js     (Windows: double-click start.bat)
+3. Open http://localhost:3000</code></pre></details>
+<details><summary>package.json</summary><pre><code>{
+  &quot;name&quot;: &quot;testpilot&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;description&quot;: &quot;TestPilot - Automated Website Testing Platform&quot;,
+  &quot;main&quot;: &quot;server.js&quot;,
+  &quot;scripts&quot;: { &quot;start&quot;: &quot;node server.js&quot; },
+  &quot;engines&quot;: { &quot;node&quot;: &quot;&gt;=18&quot; }
+}</code></pre></details>
+<details><summary>start.bat</summary><pre><code>@echo off
+start http://localhost:3000
+node server.js</code></pre></details>
+<details><summary>server.js</summary><pre><code>// TestPilot backend: plain Node.js, zero dependencies. Run: node server.js
+const http = require('http'), fs = require('fs'), path = require('path');
+const { runChecks } = require('./runner');
+
+const PORT = process.env.PORT || 3000;
+const PUB = path.join(__dirname, 'public');
+const DB = path.join(__dirname, 'data', 'tests.json');
+const TYPES = ['full', 'performance', 'security', 'functionality'];
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+
+fs.mkdirSync(path.dirname(DB), { recursive: true });
+let tests = [];
+try { tests = JSON.parse(fs.readFileSync(DB, 'utf8')); } catch {}
+tests.forEach(t =&gt; { if (t.status === 'running') t.status = 'failed'; }); // interrupted by restart
+const save = () =&gt; fs.writeFileSync(DB, JSON.stringify(tests, null, 2));
+
+function stats() {
+  const total = tests.length, passed = tests.filter(t =&gt; t.status === 'passed').length;
+  const failed = tests.filter(t =&gt; t.status === 'failed').length, running = tests.filter(t =&gt; t.status === 'running').length;
+  const times = tests.filter(t =&gt; t.responseTime != null).map(t =&gt; t.responseTime);
+  const last7 = [...Array(7)].map((_, i) =&gt; {
+    const d = new Date(); d.setDate(d.getDate() - (6 - i));
+    const key = d.toDateString();
+    return { label: d.toLocaleDateString('en', { weekday: 'short' }), count: tests.filter(t =&gt; new Date(t.createdAt).toDateString() === key).length };
+  });
+  return { total, passed, failed, running, avg: times.length ? +(times.reduce((a, b) =&gt; a + b) / times.length).toFixed(1) : 0,
+    rate: total ? Math.round(passed / total * 100) : 0, last7 };
+}
+
+const json = (res, code, obj) =&gt; { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+const readBody = req =&gt; new Promise(ok =&gt; { let d = ''; req.on('data', c =&gt; { d += c; if (d.length &gt; 1e5) req.destroy(); });
+  req.on('end', () =&gt; { try { ok(JSON.parse(d)); } catch { ok({}); } }); });
+
+http.createServer(async (req, res) =&gt; {
+  const { pathname } = new URL(req.url, 'http://x');
+  if (pathname === '/api/stats') return json(res, 200, stats());
+  if (pathname === '/api/tests' &amp;&amp; req.method === 'GET') return json(res, 200, [...tests].reverse());
+  if (pathname === '/api/tests' &amp;&amp; req.method === 'POST') {
+    const b = await readBody(req);
+    let url = String(b.url || '').trim();
+    if (url &amp;&amp; !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try { new URL(url); } catch { return json(res, 400, { error: 'Please enter a valid URL' }); }
+    const type = TYPES.includes(b.type) ? b.type : 'full';
+    const t = { id: Date.now().toString(36), url, type, status: 'running', responseTime: null, details: [], createdAt: new Date().toISOString() };
+    tests.push(t); save();
+    runChecks(url, type).then(r =&gt; Object.assign(t, r)).catch(e =&gt; { t.status = 'failed'; t.details = [{ name: 'Test error', passed: false, info: e.message }]; }).finally(save);
+    return json(res, 202, t);
+  }
+  const m = pathname.match(/^\/api\/tests\/(\w+)$/);
+  if (m) { const t = tests.find(x =&gt; x.id === m[1]); return t ? json(res, 200, t) : json(res, 404, { error: 'Not found' }); }
+
+  // static files
+  const file = path.join(PUB, pathname === '/' ? 'index.html' : pathname);
+  if (!file.startsWith(PUB) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+}).listen(PORT, () =&gt; console.log(`TestPilot running at http://localhost:${PORT}`));</code></pre></details>
+<details><summary>runner.js</summary><pre><code>// Real website checks. Each check -&gt; { name, passed, info }
+const UA = { 'User-Agent': 'TestPilot/1.0' };
+
+async function load(url) {
+  const t0 = Date.now();
+  const res = await fetch(url, { headers: UA, redirect: 'follow', signal: AbortSignal.timeout(15000) });
+  const buf = Buffer.from(await res.arrayBuffer());
+  return { res, buf, text: buf.toString('utf8'), secs: (Date.now() - t0) / 1000 };
+}
+
+const performance = ({ res, buf, secs }) =&gt; [
+  { name: 'Response time &lt; 3s', passed: secs &lt; 3, info: secs.toFixed(2) + 's' },
+  { name: 'Page size &lt; 3 MB', passed: buf.length &lt; 3e6, info: Math.round(buf.length / 1024) + ' KB' },
+  { name: 'Compression enabled', passed: res.headers.has('content-encoding'), info: res.headers.get('content-encoding') || 'none' },
+];
+
+const security = ({ res }) =&gt; {
+  const out = [{ name: 'Uses HTTPS', passed: res.url.startsWith('https://'), info: res.url.split(':')[0] }];
+  for (const [name, key] of [['HSTS header', 'strict-transport-security'], ['Content-Security-Policy', 'content-security-policy'],
+    ['X-Frame-Options', 'x-frame-options'], ['X-Content-Type-Options', 'x-content-type-options']])
+    out.push({ name, passed: res.headers.has(key), info: res.headers.has(key) ? 'present' : 'missing' });
+  return out;
+};
+
+async function functionality({ res, text }) {
+  const out = [{ name: 'HTTP status 200', passed: res.status === 200, info: String(res.status) }];
+  const title = text.match(/&lt;title[^&gt;]*&gt;([\s\S]*?)&lt;\/title&gt;/i);
+  out.push({ name: 'Page has &lt;title&gt;', passed: !!title, info: title ? title[1].trim().slice(0, 60) : 'missing' });
+  const links = [...new Set([...text.matchAll(/href=[&quot;']([^&quot;'#]+)[&quot;']/gi)].map(m =&gt; m[1]))].slice(0, 10);
+  const results = await Promise.all(links.map(async l =&gt; {
+    try {
+      const u = new URL(l, res.url);
+      if (!/^https?:$/.test(u.protocol)) return false;
+      const r = await fetch(u, { method: 'HEAD', headers: UA, signal: AbortSignal.timeout(6000) });
+      return r.status &gt;= 400;
+    } catch { return true; }
+  }));
+  const broken = results.filter(Boolean).length;
+  out.push({ name: 'No broken links (first 10)', passed: broken === 0, info: broken + ' broken' });
+  return out;
+}
+
+async function runChecks(url, type) {
+  let page;
+  try { page = await load(url); }
+  catch (e) {
+    return { status: 'failed', responseTime: null, details: [{ name: 'Site reachable', passed: false, info: String(e.cause?.code || e.message).slice(0, 120) }] };
+  }
+  const map = { performance: [performance], security: [security], functionality: [functionality], full: [performance, security, functionality] };
+  let details = [];
+  for (const fn of map[type]) details = details.concat(await fn(page));
+  return { status: details.every(d =&gt; d.passed) ? 'passed' : 'failed', responseTime: page.secs, details };
+}
+module.exports = { runChecks };</code></pre></details>
+<details><summary>public/index.html</summary><pre><code>&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;TestPilot - Automated Website Testing Platform&lt;/title&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;aside class=&quot;sidebar&quot;&gt;
+  &lt;div class=&quot;logo&quot;&gt;🚀 &lt;b&gt;Test&lt;span&gt;Pilot&lt;/span&gt;&lt;/b&gt;&lt;small&gt;Automated Website&lt;br&gt;Testing Platform&lt;/small&gt;&lt;/div&gt;
+  &lt;nav&gt;
+    &lt;a href=&quot;#/&quot; data-r=&quot;&quot;&gt;🏠 Dashboard&lt;/a&gt;&lt;a href=&quot;#/new&quot; data-r=&quot;new&quot;&gt;▶ New Test&lt;/a&gt;
+    &lt;a href=&quot;#/history&quot; data-r=&quot;history&quot;&gt;🕘 Test History&lt;/a&gt;&lt;a href=&quot;#/reports&quot; data-r=&quot;reports&quot;&gt;📊 Reports&lt;/a&gt;
+    &lt;a href=&quot;#/settings&quot; data-r=&quot;settings&quot;&gt;⚙ Settings&lt;/a&gt;&lt;a href=&quot;#/about&quot; data-r=&quot;about&quot;&gt;ℹ About&lt;/a&gt;
+  &lt;/nav&gt;
+  &lt;div class=&quot;pro card&quot;&gt;&lt;div&gt;👑&lt;/div&gt;&lt;b&gt;Upgrade to Pro&lt;/b&gt;&lt;p&gt;Get advanced testing, alerts &amp;amp; more!&lt;/p&gt;&lt;a class=&quot;btn&quot; href=&quot;#/about&quot;&gt;Go Pro →&lt;/a&gt;&lt;/div&gt;
+&lt;/aside&gt;
+&lt;main&gt;
+  &lt;div class=&quot;topbar&quot;&gt;&lt;input id=&quot;search&quot; placeholder=&quot;Search tests, reports...&quot;&gt;&lt;/div&gt;
+  &lt;div id=&quot;view&quot;&gt;&lt;/div&gt;
+&lt;/main&gt;
+&lt;script src=&quot;app.js&quot;&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</code></pre></details>
+<details><summary>public/app.js</summary><pre><code>const view = document.getElementById('view');
+const esc = s =&gt; String(s ?? '').replace(/[&amp;&lt;&gt;&quot;']/g, c =&gt; ({ '&amp;': '&amp;amp;', '&lt;': '&amp;lt;', '&gt;': '&amp;gt;', '&quot;': '&amp;quot;', &quot;'&quot;: '&amp;#39;' }[c]));
+const TL = { full: 'Full Test', performance: 'Performance Test', security: 'Security Scan', functionality: 'Functionality Test' };
+const api = (u, o) =&gt; fetch(u, o).then(r =&gt; r.json());
+const ago = d =&gt; { const s = (Date.now() - new Date(d)) / 1000; return s &lt; 60 ? 'just now' : s &lt; 3600 ? Math.floor(s / 60) + 'm ago' : s &lt; 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; };
+const pill = s =&gt; `&lt;span class=&quot;pill ${s}&quot;&gt;${s[0].toUpperCase() + s.slice(1)}&lt;/span&gt;`;
+let timer;
+
+const testForm = () =&gt; `&lt;form class=&quot;card start&quot; id=&quot;runForm&quot;&gt;&lt;h3&gt;⚡ Start a New Test&lt;/h3&gt;
+  &lt;div class=&quot;row&quot;&gt;&lt;input name=&quot;url&quot; placeholder=&quot;Enter website URL (e.g. https://example.com)&quot; required&gt;
+  &lt;select name=&quot;type&quot;&gt;${Object.entries(TL).map(([v, l]) =&gt; `&lt;option value=&quot;${v}&quot;&gt;${l}&lt;/option&gt;`).join('')}&lt;/select&gt;
+  &lt;button class=&quot;btn&quot;&gt;Run Test ▶&lt;/button&gt;&lt;/div&gt;&lt;p class=&quot;err&quot; id=&quot;err&quot;&gt;&lt;/p&gt;&lt;/form&gt;`;
+
+function bindForm() {
+  const f = document.getElementById('runForm'); if (!f) return;
+  f.onsubmit = async e =&gt; {
+    e.preventDefault();
+    const r = await api('/api/tests', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: f.url.value, type: f.type.value }) });
+    if (r.error) return document.getElementById('err').textContent = r.error;
+    location.hash = '#/test/' + r.id;
+  };
+}
+
+async function dashboard() {
+  const [s, tests] = await Promise.all([api('/api/stats'), api('/api/tests')]);
+  const max = Math.max(1, ...s.last7.map(d =&gt; d.count));
+  const pts = s.last7.map((d, i) =&gt; `${i * 50},${100 - d.count / max * 90}`).join(' ');
+  const healthy = s.total === 0 || s.rate &gt;= 80;
+  view.innerHTML = `
+  &lt;section class=&quot;hero card&quot;&gt;&lt;div&gt;&lt;h1&gt;Test&lt;span&gt;Pilot&lt;/span&gt;&lt;/h1&gt;&lt;p&gt;Automate website testing and generate test reports.&lt;/p&gt;&lt;small&gt;Fast • Smart • Reliable&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;robot&quot;&gt;🤖&lt;/div&gt;&lt;/section&gt;
+  ${testForm()}
+  &lt;section class=&quot;stats&quot;&gt;
+    &lt;div class=&quot;card s-blue&quot;&gt;&lt;span&gt;Total Tests&lt;/span&gt;&lt;h2&gt;${s.total}&lt;/h2&gt;&lt;/div&gt;
+    &lt;div class=&quot;card s-green&quot;&gt;&lt;span&gt;Passed Tests&lt;/span&gt;&lt;h2&gt;${s.passed}&lt;/h2&gt;&lt;/div&gt;
+    &lt;div class=&quot;card s-orange&quot;&gt;&lt;span&gt;Failed Tests&lt;/span&gt;&lt;h2&gt;${s.failed}&lt;/h2&gt;&lt;/div&gt;
+    &lt;div class=&quot;card s-purple&quot;&gt;&lt;span&gt;Avg. Response Time&lt;/span&gt;&lt;h2&gt;${s.avg}s&lt;/h2&gt;&lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section class=&quot;grid3&quot;&gt;
+    &lt;div class=&quot;card&quot;&gt;&lt;h3&gt;📊 Test Results Overview &lt;small&gt;Last 7 Days&lt;/small&gt;&lt;/h3&gt;
+      &lt;div class=&quot;overview&quot;&gt;&lt;svg viewBox=&quot;0 0 120 120&quot; width=&quot;150&quot;&gt;&lt;circle cx=&quot;60&quot; cy=&quot;60&quot; r=&quot;54&quot; fill=&quot;none&quot; stroke=&quot;#1b2a4a&quot; stroke-width=&quot;10&quot;/&gt;
+        &lt;circle cx=&quot;60&quot; cy=&quot;60&quot; r=&quot;54&quot; fill=&quot;none&quot; stroke=&quot;#18e0d0&quot; stroke-width=&quot;10&quot; stroke-linecap=&quot;round&quot; stroke-dasharray=&quot;${s.rate * 3.393} 339.3&quot; transform=&quot;rotate(-90 60 60)&quot;/&gt;
+        &lt;text x=&quot;60&quot; y=&quot;62&quot; text-anchor=&quot;middle&quot; fill=&quot;#fff&quot; font-size=&quot;22&quot; font-weight=&quot;700&quot;&gt;${s.rate}%&lt;/text&gt;
+        &lt;text x=&quot;60&quot; y=&quot;78&quot; text-anchor=&quot;middle&quot; fill=&quot;#9fb0d0&quot; font-size=&quot;8&quot;&gt;Success Rate&lt;/text&gt;&lt;/svg&gt;
+        &lt;ul class=&quot;legend&quot;&gt;&lt;li&gt;&lt;i class=&quot;g&quot;&gt;&lt;/i&gt;Passed &lt;b&gt;${s.passed}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;i class=&quot;r&quot;&gt;&lt;/i&gt;Failed &lt;b&gt;${s.failed}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;i class=&quot;b&quot;&gt;&lt;/i&gt;Running &lt;b&gt;${s.running}&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;
+      &lt;svg viewBox=&quot;-5 0 310 110&quot; class=&quot;line&quot;&gt;&lt;polyline points=&quot;${pts}&quot; fill=&quot;none&quot; stroke=&quot;#18b6e0&quot; stroke-width=&quot;2&quot;/&gt;&lt;/svg&gt;
+      &lt;div class=&quot;days&quot;&gt;${s.last7.map(d =&gt; `&lt;span&gt;${d.label}&lt;/span&gt;`).join('')}&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;card&quot;&gt;&lt;h3&gt;🕒 Recent Tests &lt;a href=&quot;#/history&quot;&gt;View All →&lt;/a&gt;&lt;/h3&gt;
+      ${tests.slice(0, 4).map(t =&gt; `&lt;a class=&quot;recent&quot; href=&quot;#/test/${t.id}&quot;&gt;&lt;div&gt;🌐&lt;/div&gt;&lt;div&gt;&lt;b&gt;${TL[t.type]}&lt;/b&gt;&lt;small&gt;${esc(t.url)}&lt;/small&gt;&lt;/div&gt;${pill(t.status)}&lt;small&gt;${ago(t.createdAt)}&lt;/small&gt;&lt;/a&gt;`).join('') || '&lt;p class=&quot;muted&quot;&gt;No tests yet. Run your first test above.&lt;/p&gt;'}&lt;/div&gt;
+    &lt;div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h3&gt;⚡ Quick Actions&lt;/h3&gt;&lt;div class=&quot;qa&quot;&gt;&lt;a href=&quot;#/new&quot;&gt;▶&lt;br&gt;New Test&lt;/a&gt;&lt;a href=&quot;#/reports&quot;&gt;📄&lt;br&gt;View Reports&lt;/a&gt;&lt;a href=&quot;#/settings&quot;&gt;⚙&lt;br&gt;Settings&lt;/a&gt;&lt;a href=&quot;#/about&quot;&gt;ℹ&lt;br&gt;Help&lt;/a&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;card good ${healthy ? '' : 'bad'}&quot;&gt;${healthy ? '🛡 &lt;b&gt;Your Website is in Good Shape!&lt;/b&gt;&lt;small&gt;No major issues found.&lt;/small&gt;' : '⚠ &lt;b&gt;Attention needed&lt;/b&gt;&lt;small&gt;Several tests are failing.&lt;/small&gt;'}&lt;/div&gt;&lt;/div&gt;
+  &lt;/section&gt;`;
+  bindForm();
+}
+
+async function list(title, q, onlyDone) {
+  let tests = await api('/api/tests');
+  if (onlyDone) tests = tests.filter(t =&gt; t.status !== 'running');
+  if (q) tests = tests.filter(t =&gt; (t.url + TL[t.type]).toLowerCase().includes(q.toLowerCase()));
+  view.innerHTML = `&lt;div class=&quot;card&quot;&gt;&lt;h3&gt;${title}&lt;/h3&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Test&lt;/th&gt;&lt;th&gt;URL&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;th&gt;Response&lt;/th&gt;&lt;th&gt;When&lt;/th&gt;&lt;/tr&gt;
+  ${tests.map(t =&gt; `&lt;tr onclick=&quot;location.hash='#/test/${t.id}'&quot;&gt;&lt;td&gt;${TL[t.type]}&lt;/td&gt;&lt;td&gt;${esc(t.url)}&lt;/td&gt;&lt;td&gt;${pill(t.status)}&lt;/td&gt;&lt;td&gt;${t.responseTime != null ? t.responseTime.toFixed(2) + 's' : '-'}&lt;/td&gt;&lt;td&gt;${ago(t.createdAt)}&lt;/td&gt;&lt;/tr&gt;`).join('') || '&lt;tr&gt;&lt;td colspan=&quot;5&quot; class=&quot;muted&quot;&gt;Nothing here yet.&lt;/td&gt;&lt;/tr&gt;'}&lt;/table&gt;&lt;/div&gt;`;
+}
+
+async function detail(id) {
+  const t = await api('/api/tests/' + id);
+  if (t.error) return view.innerHTML = '&lt;div class=&quot;card&quot;&gt;Test not found.&lt;/div&gt;';
+  view.innerHTML = `&lt;div class=&quot;card&quot;&gt;&lt;h3&gt;${TL[t.type]} ${pill(t.status)}&lt;/h3&gt;
+  &lt;p class=&quot;muted&quot;&gt;${esc(t.url)} · ${new Date(t.createdAt).toLocaleString()}${t.responseTime != null ? ' · ' + t.responseTime.toFixed(2) + 's' : ''}&lt;/p&gt;
+  ${t.status === 'running' ? '&lt;p&gt;⏳ Test is running...&lt;/p&gt;' : `&lt;table&gt;&lt;tr&gt;&lt;th&gt;Check&lt;/th&gt;&lt;th&gt;Result&lt;/th&gt;&lt;th&gt;Info&lt;/th&gt;&lt;/tr&gt;
+  ${t.details.map(d =&gt; `&lt;tr&gt;&lt;td&gt;${esc(d.name)}&lt;/td&gt;&lt;td&gt;${pill(d.passed ? 'passed' : 'failed')}&lt;/td&gt;&lt;td&gt;${esc(d.info)}&lt;/td&gt;&lt;/tr&gt;`).join('')}&lt;/table&gt;`}
+  &lt;p&gt;&lt;a class=&quot;btn&quot; href=&quot;#/new&quot;&gt;Run another test&lt;/a&gt; &lt;button class=&quot;btn ghost&quot; onclick=&quot;window.print()&quot;&gt;Print / Save PDF&lt;/button&gt;&lt;/p&gt;&lt;/div&gt;`;
+  if (t.status === 'running') timer = setTimeout(() =&gt; detail(id), 1500);
+}
+
+const page = (title, text) =&gt; view.innerHTML = `&lt;div class=&quot;card&quot;&gt;&lt;h3&gt;${title}&lt;/h3&gt;&lt;p class=&quot;muted&quot;&gt;${text}&lt;/p&gt;&lt;/div&gt;`;
+
+function route() {
+  clearTimeout(timer);
+  const [path, qs] = (location.hash.slice(2) || '').split('?'); const q = new URLSearchParams(qs).get('q') || '';
+  const [name, id] = path.split('/');
+  document.querySelectorAll('nav a').forEach(a =&gt; a.classList.toggle('active', a.dataset.r === name));
+  if (name === 'new') { view.innerHTML = testForm(); bindForm(); }
+  else if (name === 'history') list('Test History', q, false);
+  else if (name === 'reports') list('Reports', q, true);
+  else if (name === 'test') detail(id);
+  else if (name === 'settings') page('Settings', 'Tests run from your own computer. Data is saved in data/tests.json.');
+  else if (name === 'about') page('About', 'TestPilot checks the performance, security and basic functionality of any website and keeps a report of every run.');
+  else dashboard();
+}
+document.getElementById('search').onkeydown = e =&gt; { if (e.key === 'Enter') location.hash = '#/history?q=' + encodeURIComponent(e.target.value); };
+window.onhashchange = route; route();</code></pre></details>
+<details><summary>public/style.css</summary><pre><code>:root{--bg:#070b1e;--card:#0d1430;--line:#24306a;--txt:#e8eeff;--mut:#9fb0d0}
+*{box-sizing:border-box}body{margin:0;display:flex;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.sidebar{width:240px;padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px;flex-shrink:0}
+.logo{text-align:center}.logo b{font-size:26px;font-style:italic}.logo span{color:#b05cff}.logo small{display:block;color:var(--mut);margin-top:6px}
+nav{display:flex;flex-direction:column;gap:6px}nav a{padding:12px 14px;border-radius:10px;color:var(--mut)}
+nav a.active{background:linear-gradient(90deg,#5b2bd6,#8b3dff);color:#fff}nav a:hover{background:#151f4a}
+main{flex:1;padding:18px 26px;min-width:0}.topbar input{width:100%;max-width:560px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+.card h3{margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}h3 small,h3 a{font-size:13px;color:#4fa8ff;font-weight:400}
+.btn{display:inline-block;background:linear-gradient(90deg,#8b3dff,#18a0ff);border:0;color:#fff;padding:12px 24px;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px}
+.btn.ghost{background:#151f4a;border:1px solid var(--line);margin-left:8px}
+.pro{text-align:center;margin-top:auto}.pro p{color:var(--mut);font-size:13px}
+.hero{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(120deg,#1a0f4d,#0d1a5c)}
+.hero h1{font-size:44px;margin:0;font-style:italic}.hero h1 span{color:#b05cff}.hero p{margin:6px 0}.robot{font-size:80px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row input{flex:1;min-width:220px}.err{color:#ff7a8e;margin:8px 0 0}
+input,select{padding:13px 14px;border-radius:10px;background:#0a1030;border:1px solid var(--line);color:var(--txt);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.stats span{color:var(--mut)}.stats h2{margin:6px 0 0;font-size:32px}
+.s-blue{border-color:#1b7fd0}.s-green{border-color:#1fa85a}.s-orange{border-color:#c8741a}.s-purple{border-color:#6a3dd8}
+.grid3{display:grid;grid-template-columns:1.1fr 1.2fr .8fr;gap:16px}
+.overview{display:flex;align-items:center;gap:24px}.legend{list-style:none;padding:0;line-height:2}.legend b{margin-left:30px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}.g{background:#1fd67a}.r{background:#ff4d6a}.b{background:#3d8bff}
+.line{width:100%;height:90px;background:rgba(24,182,224,.08);border-radius:8px}.days{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:4px}
+.recent{display:grid;grid-template-columns:30px 1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #16204a}.recent small{display:block;color:var(--mut)}
+.pill{padding:4px 12px;border-radius:8px;font-size:12px;font-weight:600}.pill.passed{background:#1fd67a;color:#032}.pill.failed{background:#ff4d6a}.pill.running{background:#3d8bff}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qa a{background:#101a44;border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center}
+.good{border-color:#1fd67a;display:flex;flex-direction:column;gap:4px}.good.bad{border-color:#ff9a3d}.good small{color:#7ff0b0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid #16204a}th{color:var(--mut);font-weight:500}tr[onclick]{cursor:pointer}tr[onclick]:hover{background:#101a44}
+.muted{color:var(--mut)}
+@media(max-width:1000px){.grid3,.stats{grid-template-columns:1fr 1fr}body{flex-direction:column}.sidebar{width:100%}}
+@media(max-width:640px){.grid3,.stats{grid-template-columns:1fr}}
+@media print{.sidebar,.topbar,.btn{display:none}body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff}}</code></pre></details>
+</main></body></html>
